@@ -1,0 +1,17 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "build",
+        "type": "shell",
+        "command": "C:/msys64/ucrt64/bin/g++.exe",
+        "args": [
+          "-g", "${file}", "C:/dev/libs/glad/src/glad.c",
+          "-IC:/dev/libs/glad/include",
+          "-lglfw3", "-lopengl32", "-lgdi32",
+          "-o", "${fileDirname}/app.exe"
+        ],
+        "group": { "kind": "build", "isDefault": true }
+      }
+    ]
+  }
