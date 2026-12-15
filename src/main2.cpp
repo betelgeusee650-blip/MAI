@@ -64,8 +64,6 @@ struct Window{
 
         glUseProgram(shaderprog);
         
-
-        
         glUniformMatrix4fv( modelLocation, 1, GL_FALSE, glm::value_ptr(model));
 
         glBindVertexArray(VAO);
@@ -114,8 +112,6 @@ struct Ball{
         return model;
     }
 };
-
-
 
 Window window;
 int main(){
