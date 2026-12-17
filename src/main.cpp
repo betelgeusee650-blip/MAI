@@ -5,8 +5,8 @@
 #include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include<cmath>
-#include<vector>
+#include <cmath>
+#include <vector>
 using namespace std;
 
 const char *vs = R"(
@@ -14,7 +14,7 @@ const char *vs = R"(
     layout(location = 0) in vec3 aPos;
     uniform mat4 modelLoc;
     void main(){
-        gl_Position = modelLoc * vec4(aPos, 1.0);
+        gl_Position = vec4(aPos, 1.0);
     }
 )";
 const char *fs = R"(
@@ -66,23 +66,6 @@ struct Window
         }
     }
 
-    void run(int seg, glm::mat4 model)
-    {
-        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        glUseProgram(shaderprog);
-
-        glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(model));
-
-        glBindVertexArray(VAO);
-
-        glDrawArrays(GL_TRIANGLE_FAN, 0, seg);
-
-        glfwSwapBuffers(window);
-        glfwPollEvents();
-    }
-
     void shader()
     {
         int vertexshader = glCreateShader(GL_VERTEX_SHADER);
@@ -109,9 +92,11 @@ struct Bone
     float radius;
     float angle;
     vector<float> vertices;
-    unsigned int VBO, VAO;
+    unsigned int VBO = 0, VAO = 0;
+    int seg = 20;
 
-    Bone(glm::vec2 pos, float l, float r, float angle){
+    Bone(glm::vec2 pos, float l, float r, float angle)
+    {
         this->pos = pos;
         length = l;
         radius = r;
@@ -123,19 +108,83 @@ struct Bone
     void drawbone();
 };
 
-void Bone::setup(){
+void Bone::setup()
+{
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
 
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
 
-    glBufferData(GL_ARRAY_BUFFER, vertices.size(), vertices.data(), GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3*sizeof(float), (void*)0);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
     glEnableVertexAttribArray(0);
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+void Bone::generate()
+{
 
+    // circle1
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f+length);
+    vertices.push_back(0.0f);
+
+    for (int i = 0; i <= 20; i++)
+    {
+        float ang = 2.0f * glm::pi<float>() * i / seg;
+        float x = radius * cos(ang);
+        float y = radius * sin(ang);
+        vertices.push_back(x);
+        vertices.push_back(y+length);
+        vertices.push_back(0.0f);
+    }
+
+    //circle 2
+    vertices.push_back(0.0f);
+    vertices.push_back(0.0f - length);
+    vertices.push_back(0.0f);
+
+    for (int i = 0; i <= 20; i++)
+    {
+        float ang = 2.0f * glm::pi<float>() * i / seg;
+        float x = radius * cos(ang);
+        float y = radius * sin(ang);
+        vertices.push_back(x);
+        vertices.push_back(y - length);
+        vertices.push_back(0.0f);
+    }
+
+    // rectangle
+    // radius is 0.5
+    vertices.push_back(-radius);//left top
+    vertices.push_back(length);
+    vertices.push_back(0.0f);
+
+    vertices.push_back(-radius); // left bottom
+    vertices.push_back(-length);
+    vertices.push_back(0.0f);
+
+    vertices.push_back(radius); // right top
+    vertices.push_back(length);
+    vertices.push_back(0.0f);
+
+    vertices.push_back(radius); // right bottom
+    vertices.push_back(-length);
+    vertices.push_back(0.0f);
+}
+
+void Bone::drawbone()
+{
+    int totalVertices = vertices.size() / 3;
+    int circleVertices = 22;
+    glBindVertexArray(VAO);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, circleVertices);
+    glDrawArrays(GL_TRIANGLE_FAN, circleVertices, totalVertices - circleVertices);
+    glDrawArrays(GL_TRIANGLE_STRIP, )
+    glBindVertexArray(0);
+}
 
 Window window;
 int main()
@@ -147,48 +196,27 @@ int main()
 
     window.shader();
 
-    vector<float> vertices;
-    int segments = 110;
-    float r = 0.2f;
-    float pi = 3.14159265f;
-
-    vertices.push_back(0.0f);
-    vertices.push_back(0.0f);
-    vertices.push_back(0.0f);
-
-    for (int i = 0; i <= segments; i++)
-    {
-        float angle = 2.0f * pi * i / segments;
-        float x = r * cos(angle);
-        float y = r * sin(angle);
-        vertices.push_back(x);
-        vertices.push_back(y);
-        vertices.push_back(0.0f);
-    }
-
-    int vertcount = vertices.size() / 3;
-
-    glGenVertexArrays(1, &window.VAO);
-    glGenBuffers(1, &window.VBO);
-
-    glBindVertexArray(window.VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, window.VBO);
-
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
-    glEnableVertexAttribArray(0);
-
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    Bone b = Bone(0.2f, glm::vec3(0.0f));
+    glm::vec2 pos(0.0f, 0.0f);
+    Bone arm = Bone(pos, 0.5f, 0.2f, 45.0f);
+    arm.generate();
+    std::cout<<arm.vertices.size();
+    arm.setup();
+    
 
     while (!glfwWindowShouldClose(window.window))
     {
-        float curr = glfwGetTime();
+
         window.processInput();
-        glm::mat4 model1 = b.movecircle(curr);
-        window.run(vertcount, model1);
+
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        glUseProgram(window.shaderprog);
+
+        arm.drawbone();
+
+        glfwSwapBuffers(window.window);
+        glfwPollEvents();
+        // glm::mat4 model1 = b.movecircle(curr);
+        // window.run(vertcount, model1);
     }
 }
