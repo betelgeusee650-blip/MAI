@@ -14,7 +14,7 @@ const char *vs = R"(
     layout(location = 0) in vec3 aPos;
     uniform mat4 modelLoc;
     void main(){
-        gl_Position = vec4(aPos, 1.0);
+        gl_Position = modelLoc * vec4(aPos*0.2, 1.0);
     }
 )";
 const char *fs = R"(
@@ -52,6 +52,8 @@ struct Window
 
     static void mousecallback(GLFWwindow *window, int button, int action, int mods)
     {
+        
+
     }
 
     static void cursorcallback(GLFWwindow *window, double xpos, double ypos)
@@ -105,7 +107,7 @@ struct Bone
 
     void setup();
     void generate();
-    void drawbone();
+    void drawbone(int modelLoc);
 };
 
 void Bone::setup()
@@ -175,33 +177,43 @@ void Bone::generate()
     vertices.push_back(0.0f);
 }
 
-void Bone::drawbone()
+void Bone::drawbone(int modelLocation)
 {
     int totalVertices = vertices.size() / 3;
     int circleVertices = 22;
+    
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(pos, 0.0f));
+    model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
+    
+    glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(model));
+
     glBindVertexArray(VAO);
     glDrawArrays(GL_TRIANGLE_FAN, 0, circleVertices);
-    glDrawArrays(GL_TRIANGLE_FAN, circleVertices, totalVertices - circleVertices);
-    glDrawArrays(GL_TRIANGLE_STRIP, )
+    glDrawArrays(GL_TRIANGLE_FAN, circleVertices, circleVertices);
+    glDrawArrays(GL_TRIANGLE_STRIP, 2* circleVertices, 4);
     glBindVertexArray(0);
 }
 
 Window window;
 int main()
 {
-
     glfwSetFramebufferSizeCallback(window.window, Window::framecallback);
     glfwSetCursorPosCallback(window.window, Window::cursorcallback);
     glfwSetMouseButtonCallback(window.window, Window::mousecallback);
 
     window.shader();
 
-    glm::vec2 pos(0.0f, 0.0f);
-    Bone arm = Bone(pos, 0.5f, 0.2f, 45.0f);
-    arm.generate();
-    std::cout<<arm.vertices.size();
-    arm.setup();
-    
+    glm::vec2 pos(0.3f, 0.5f);
+    Bone rightarm = Bone(pos, 0.2f, 0.2f, 45.0f);
+    rightarm.generate();
+    std::cout<<rightarm.vertices.size();
+    rightarm.setup();
+
+    Bone leftarm = Bone(glm::vec2(-0.3f, 0.5f), 0.2f, 0.2f, -45.0f);
+    leftarm.generate();
+    std::cout << leftarm.vertices.size();
+    leftarm.setup();
 
     while (!glfwWindowShouldClose(window.window))
     {
@@ -212,11 +224,11 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glUseProgram(window.shaderprog);
 
-        arm.drawbone();
+        leftarm.drawbone(window.modelLocation);
+
+        rightarm.drawbone(window.modelLocation);
 
         glfwSwapBuffers(window.window);
         glfwPollEvents();
-        // glm::mat4 model1 = b.movecircle(curr);
-        // window.run(vertcount, model1);
     }
 }
