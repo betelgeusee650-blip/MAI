@@ -89,6 +89,7 @@ struct Window
 
 struct Bone
 {
+    double selected; 
     glm::vec2 pos;
     float length;
     float radius;
@@ -195,6 +196,15 @@ void Bone::drawbone(int modelLocation)
     glBindVertexArray(0);
 }
 
+struct Joint{
+    Bone* A;
+    Bone* B;
+    Joint(Bone *A, Bone *B){
+        this->A = A;
+        this->B = B;
+    }
+};
+
 Window window;
 int main()
 {
@@ -204,16 +214,20 @@ int main()
 
     window.shader();
 
-    glm::vec2 pos(0.3f, 0.5f);
-    Bone rightarm = Bone(pos, 0.2f, 0.2f, 45.0f);
+    Bone rightarm = Bone(glm::vec2(0.3f, 0.5f), 0.2f, 0.2f, 0.0f);
     rightarm.generate();
-    std::cout<<rightarm.vertices.size();
     rightarm.setup();
 
-    Bone leftarm = Bone(glm::vec2(-0.3f, 0.5f), 0.2f, 0.2f, -45.0f);
+    Bone leftarm = Bone(glm::vec2(-0.3f, 0.5f), 0.2f, 0.2f, 0.0f);
     leftarm.generate();
-    std::cout << leftarm.vertices.size();
     leftarm.setup();
+
+    Bone leftforearm = Bone(glm::vec2(-0.3f, 0.32f), 0.2f, 0.2f, 0.0f);
+    leftforearm.generate();
+    leftforearm.setup();
+
+    Joint elbow(&leftarm, &leftforearm);
+
 
     while (!glfwWindowShouldClose(window.window))
     {
@@ -225,8 +239,10 @@ int main()
         glUseProgram(window.shaderprog);
 
         leftarm.drawbone(window.modelLocation);
-
+        leftforearm.drawbone(window.modelLocation);
         rightarm.drawbone(window.modelLocation);
+
+
 
         glfwSwapBuffers(window.window);
         glfwPollEvents();
