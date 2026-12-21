@@ -14,7 +14,7 @@ const char *vs = R"(
     layout(location = 0) in vec3 aPos;
     uniform mat4 modelLoc;
     void main(){
-        gl_Position = modelLoc * vec4(aPos*0.2, 1.0);
+        gl_Position = modelLoc * vec4(aPos, 1.0);
     }
 )";
 const char *fs = R"(
@@ -50,11 +50,8 @@ struct Window
         glViewport(0, 0, width, height);
     }
 
-    static void mousecallback(GLFWwindow *window, int button, int action, int mods)
-    {
-        
-
-    }
+    static void mousecallback(GLFWwindow *window, int button, int action, int mods);
+    
 
     static void cursorcallback(GLFWwindow *window, double xpos, double ypos)
     {
@@ -101,15 +98,37 @@ struct Bone
     Bone(glm::vec2 pos, float l, float r, float angle)
     {
         this->pos = pos;
-        length = l;
-        radius = r;
+        length = l*0.2;
+        radius = r*0.2;
         this->angle = angle;
     }
 
     void setup();
     void generate();
     void drawbone(int modelLoc);
+    bool isSelected(double x, double y);
 };
+vector<Bone> bones;
+bool Bone::isSelected(double x, double y){
+
+    glm::mat4 model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(pos, 0.0f));
+    model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
+    glm::mat4 inv = glm::inverse(model);
+    glm::vec4 mouse = inv * glm::vec4(x, y, 0.0f, 1.0f);
+    double x1 = mouse.x;
+    double y1 = mouse.y;
+
+    //circle1
+
+    float d1 = glm::distance(glm::vec2(x1, y1), glm::vec2(0.0f, length));
+    float d2 = glm::distance(glm::vec2(x1, y1), glm::vec2(0.0f, -length));
+
+    if (d1 <= radius){return true;}
+    if (d2 <= radius){return true;}
+
+    return false;
+}
 
 void Bone::setup()
 {
@@ -205,6 +224,32 @@ struct Joint{
     }
 };
 
+void Window::mousecallback(GLFWwindow* window, int button, int action, int mods)
+{
+    if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+    {
+        double xpos, ypos;
+        glfwGetCursorPos(window, &xpos, &ypos);
+
+        int width, height;
+        glfwGetWindowSize(window, &width, &height);
+
+        double x = (xpos / width) * 2.0f - 1.0f;
+        double y = 1.0f - (ypos / height) * 2.0f;
+        for (Bone &b : bones)
+        {
+            if (b.isSelected(x, y))
+            {
+                cout << "clicked clicked";
+                b.selected = true;
+                break;
+            }else{
+                b.selected = true;
+            }
+        }
+    }
+}
+
 Window window;
 int main()
 {
@@ -226,7 +271,11 @@ int main()
     leftforearm.generate();
     leftforearm.setup();
 
-    Joint elbow(&leftarm, &leftforearm);
+    bones.push_back(rightarm);
+    bones.push_back(leftarm);
+    bones.push_back(leftforearm);
+
+    Joint elbow(&bones[1], &bones[2]);
 
 
     while (!glfwWindowShouldClose(window.window))
