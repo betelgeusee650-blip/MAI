@@ -86,7 +86,7 @@ struct Window
 
 struct Bone
 {
-    double selected; 
+    bool selected; 
     glm::vec2 pos;
     float length;
     float radius;
@@ -101,11 +101,12 @@ struct Bone
         length = l*0.2;
         radius = r*0.2;
         this->angle = angle;
+        selected = false;
     }
 
     void setup();
     void generate();
-    void drawbone(int modelLoc);
+    void drawbone(Window window);
     bool isSelected(double x, double y);
 };
 vector<Bone> bones;
@@ -119,8 +120,7 @@ bool Bone::isSelected(double x, double y){
     double x1 = mouse.x;
     double y1 = mouse.y;
 
-    //circle1
-
+    //circles
     float d1 = glm::distance(glm::vec2(x1, y1), glm::vec2(0.0f, length));
     float d2 = glm::distance(glm::vec2(x1, y1), glm::vec2(0.0f, -length));
 
@@ -197,11 +197,11 @@ void Bone::generate()
     vertices.push_back(0.0f);
 }
 
-void Bone::drawbone(int modelLocation)
+void Bone::drawbone(Window window)
 {
+    int modelLocation = window.modelLocation;
     int totalVertices = vertices.size() / 3;
     int circleVertices = 22;
-    
     glm::mat4 model = glm::mat4(1.0f);
     model = glm::translate(model, glm::vec3(pos, 0.0f));
     model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
@@ -238,13 +238,12 @@ void Window::mousecallback(GLFWwindow* window, int button, int action, int mods)
         double y = 1.0f - (ypos / height) * 2.0f;
         for (Bone &b : bones)
         {
+            b.selected = false;
             if (b.isSelected(x, y))
             {
                 cout << "clicked clicked";
                 b.selected = true;
                 break;
-            }else{
-                b.selected = true;
             }
         }
     }
@@ -287,9 +286,9 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glUseProgram(window.shaderprog);
 
-        leftarm.drawbone(window.modelLocation);
-        leftforearm.drawbone(window.modelLocation);
-        rightarm.drawbone(window.modelLocation);
+        leftarm.drawbone(window);
+        leftforearm.drawbone(window);
+        rightarm.drawbone(window);
 
 
 
