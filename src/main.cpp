@@ -51,11 +51,8 @@ struct Window
     }
 
     static void mousecallback(GLFWwindow *window, int button, int action, int mods);
+    static void cursorcallback(GLFWwindow *window, double xpos, double ypos);
     
-
-    static void cursorcallback(GLFWwindow *window, double xpos, double ypos)
-    {
-    }
 
     void processInput()
     {
@@ -109,7 +106,9 @@ struct Bone
     void drawbone(Window window);
     bool isSelected(double x, double y);
 };
+Bone* selectedBone = nullptr;
 vector<Bone> bones;
+
 bool Bone::isSelected(double x, double y){
 
     glm::mat4 model = glm::mat4(1.0f);
@@ -200,7 +199,6 @@ void Bone::generate()
 void Bone::drawbone(Window window)
 {
     int modelLocation = window.modelLocation;
-    int totalVertices = vertices.size() / 3;
     int circleVertices = 22;
     glm::mat4 model = glm::mat4(1.0f);
     model = glm::translate(model, glm::vec3(pos, 0.0f));
@@ -236,6 +234,7 @@ void Window::mousecallback(GLFWwindow* window, int button, int action, int mods)
 
         double x = (xpos / width) * 2.0f - 1.0f;
         double y = 1.0f - (ypos / height) * 2.0f;
+        selectedBone = nullptr;
         for (Bone &b : bones)
         {
             b.selected = false;
@@ -243,11 +242,28 @@ void Window::mousecallback(GLFWwindow* window, int button, int action, int mods)
             {
                 cout << "clicked clicked";
                 b.selected = true;
+                selectedBone = &b;
                 break;
             }
         }
     }
+    if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE){
+        selectedBone = nullptr;
+    }
 }
+
+void Window::cursorcallback(GLFWwindow *window, double xpos, double ypos)
+    {
+        if(selectedBone != nullptr){
+            int width, height;
+            glfwGetWindowSize(window, &width, &height);
+
+            double x = (xpos / width) * 2.0f - 1.0f;
+            double y = 1.0f - (ypos / height) * 2.0f;
+            selectedBone->pos = glm::vec2(x, y);
+
+        }
+    }
 
 Window window;
 int main()
