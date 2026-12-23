@@ -9,6 +9,10 @@
 #include <vector>
 using namespace std;
 
+
+
+glm::vec2 g(0.0f, 9.8f);
+
 const char *vs = R"(
     #version 330 core
     layout(location = 0) in vec3 aPos;
@@ -89,6 +93,8 @@ struct Bone
     vector<float> vertices;
     unsigned int VBO = 0, VAO = 0;
     int seg = 20;
+    float v;
+
 
     Bone(glm::vec2 pos, float l, float r, float angle)
     {
@@ -101,7 +107,7 @@ struct Bone
 
     void setup();
     void generate();
-    void drawbone(Window window);
+    void drawbone(Window window, float time);
     bool isSelected(double x, double y);
 };
 
@@ -193,13 +199,14 @@ void Bone::generate()
     vertices.push_back(0.0f);
 }
 
-void Bone::drawbone(Window window)
+void Bone::drawbone(Window window, float time)
 {
     int modelLocation = window.modelLocation;
     int totalVertices = vertices.size() / 3;
     int circleVertices = 22;
     glm::mat4 model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(pos, 0.0f));
+    float y = - 0.5 * 5.8f * time * time;
+    model = glm::translate(model, glm::vec3(pos.x, pos.y + y, 0.0f));
     model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
     
     glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(model));
@@ -211,6 +218,23 @@ void Bone::drawbone(Window window)
     glBindVertexArray(0);
 }
 
+struct Wall{
+    //floor, wall, whatever
+    float length;
+    float width;
+    vector<float> wallv;
+    Wall(float l, float w){
+        length = l;
+        width = w;
+    }
+    void setup();
+    void generate();
+    void drawwall();
+};
+
+void Wall::setup(){
+    
+}
 
 
 void init(vector<Bone*> bones){
@@ -220,9 +244,9 @@ void init(vector<Bone*> bones){
     }
 }
 
-void run(vector<Bone*> bones, Window window){
+void run(vector<Bone*> bones, Window window, float time){
     for(Bone* b : bones){
-        b->drawbone(window);
+        b->drawbone(window, time);
     }
 }
 
@@ -250,13 +274,15 @@ int main()
 
     while (!glfwWindowShouldClose(window.window))
     {
+        float time = glfwGetTime();
+
         window.processInput();
 
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glUseProgram(window.shaderprog);
 
-        run(Bones, window);
+        run(Bones, window, time);
 
         glfwSwapBuffers(window.window);
         glfwPollEvents();
@@ -283,7 +309,6 @@ void Window::mousecallback(GLFWwindow* window, int button, int action, int mods)
             b->selected = false;
             if (b->isSelected(x, y))
             {
-                cout << "clicked clicked";
                 b->selected = true;
                 selectedBone = b;
                 break;
