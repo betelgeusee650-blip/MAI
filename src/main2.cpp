@@ -9,8 +9,6 @@
 #include <vector>
 using namespace std;
 
-
-
 glm::vec2 g(0.0f, 9.8f);
 
 const char *vs = R"(
@@ -111,7 +109,6 @@ struct Bone
     bool isSelected(double x, double y);
 };
 
-
 bool Bone::isSelected(double x, double y){
 
     glm::mat4 model = glm::mat4(1.0f);
@@ -149,7 +146,6 @@ void Bone::setup()
 
 void Bone::generate()
 {
-
     // circle1
     vertices.push_back(0.0f);
     vertices.push_back(0.0f+length);
@@ -202,10 +198,9 @@ void Bone::generate()
 void Bone::drawbone(Window window, float time)
 {
     int modelLocation = window.modelLocation;
-    int totalVertices = vertices.size() / 3;
     int circleVertices = 22;
     glm::mat4 model = glm::mat4(1.0f);
-    float y = - 0.5 * 5.8f * time * time;
+    float y = 0;//- 0.5 * 5.8f * time * time;
     model = glm::translate(model, glm::vec3(pos.x, pos.y + y, 0.0f));
     model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
     
@@ -223,6 +218,7 @@ struct Wall{
     float length;
     float width;
     vector<float> wallv;
+    unsigned int VAO = 0, VBO = 0;
     Wall(float l, float w){
         length = l;
         width = w;
@@ -233,9 +229,46 @@ struct Wall{
 };
 
 void Wall::setup(){
-    
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+
+    glBufferData(GL_ARRAY_BUFFER, wallv.size() * sizeof(float), wallv.data(), GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3*sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+void Wall::generate(){
+    wallv.push_back(-length);
+    wallv.push_back(width);
+    wallv.push_back(0.0f);
+
+    wallv.push_back(-length);
+    wallv.push_back(-width);
+    wallv.push_back(0.0f);
+
+    wallv.push_back(length);
+    wallv.push_back(width);
+    wallv.push_back(0.0f);
+
+    wallv.push_back(length);
+    wallv.push_back(-width);
+    wallv.push_back(0.0f);
+}
+
+void Wall::drawwall(){
+    glm::mat4 model = glm::mat4(1.0f);
+    //model = glm::translate(model, glm::vec3())
+    glBindVertexArray(VAO);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(0);
+}
 
 void init(vector<Bone*> bones){
     for(Bone* b : bones){
@@ -271,6 +304,9 @@ int main()
     Bones.push_back(&leftforearm);
 
     init(Bones);
+    Wall w(1.0f, 0.3f);
+    w.generate();
+    w.setup();
 
     while (!glfwWindowShouldClose(window.window))
     {
@@ -283,6 +319,7 @@ int main()
         glUseProgram(window.shaderprog);
 
         run(Bones, window, time);
+        w.drawwall();
 
         glfwSwapBuffers(window.window);
         glfwPollEvents();
