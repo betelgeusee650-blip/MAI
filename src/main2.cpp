@@ -9,7 +9,8 @@
 #include <vector>
 using namespace std;
 
-glm::vec2 g(0.0f, 9.8f);
+float deltatime = 0.0f;
+float curr = 0.0f;
 
 const char *vs = R"(
     #version 330 core
@@ -91,7 +92,7 @@ struct Bone
     vector<float> vertices;
     unsigned int VBO = 0, VAO = 0;
     int seg = 20;
-    float v;
+    glm::vec2 v = glm::vec2(0.0f, 0.0f);
 
 
     Bone(glm::vec2 pos, float l, float r, float angle)
@@ -105,8 +106,9 @@ struct Bone
 
     void setup();
     void generate();
-    void drawbone(Window window, float time);
+    void drawbone(Window window);
     bool isSelected(double x, double y);
+    void update();
 };
 
 bool Bone::isSelected(double x, double y){
@@ -195,13 +197,18 @@ void Bone::generate()
     vertices.push_back(0.0f);
 }
 
-void Bone::drawbone(Window window, float time)
+void Bone::update(){
+    v -= 9.8f * deltatime;
+    pos.y += v * deltatime;
+}
+
+void Bone::drawbone(Window window)
 {
     int modelLocation = window.modelLocation;
     int circleVertices = 22;
     glm::mat4 model = glm::mat4(1.0f);
-    float y = 0;//- 0.5 * 5.8f * time * time;
-    model = glm::translate(model, glm::vec3(pos.x, pos.y + y, 0.0f));
+    
+    model = glm::translate(model, glm::vec3(pos, 0.0f));
     model = glm::rotate(model, angle, glm::vec3(0.0f, 0.0f, 1.0f));
     
     glUniformMatrix4fv(modelLocation, 1, GL_FALSE, glm::value_ptr(model));
@@ -213,61 +220,11 @@ void Bone::drawbone(Window window, float time)
     glBindVertexArray(0);
 }
 
-struct Wall{
-    //floor, wall, whatever
-    float length;
-    float width;
-    vector<float> wallv;
-    unsigned int VAO = 0, VBO = 0;
-    Wall(float l, float w){
-        length = l;
-        width = w;
+void checkboundary(Bone* b){
+    if(b->pos.y - b->length - b->radius < -1.0f){
+        b->pos.y = -1.0f + b->radius;
+        b->v *= -0.8f;
     }
-    void setup();
-    void generate();
-    void drawwall();
-};
-
-void Wall::setup(){
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
-    glBufferData(GL_ARRAY_BUFFER, wallv.size() * sizeof(float), wallv.data(), GL_STATIC_DRAW);
-
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3*sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-}
-
-void Wall::generate(){
-    wallv.push_back(-length);
-    wallv.push_back(width);
-    wallv.push_back(0.0f);
-
-    wallv.push_back(-length);
-    wallv.push_back(-width);
-    wallv.push_back(0.0f);
-
-    wallv.push_back(length);
-    wallv.push_back(width);
-    wallv.push_back(0.0f);
-
-    wallv.push_back(length);
-    wallv.push_back(-width);
-    wallv.push_back(0.0f);
-}
-
-void Wall::drawwall(){
-    glm::mat4 model = glm::mat4(1.0f);
-    //model = glm::translate(model, glm::vec3())
-    glBindVertexArray(VAO);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    glBindVertexArray(0);
 }
 
 void init(vector<Bone*> bones){
@@ -277,9 +234,11 @@ void init(vector<Bone*> bones){
     }
 }
 
-void run(vector<Bone*> bones, Window window, float time){
+void run(vector<Bone*> bones, Window window){
     for(Bone* b : bones){
-        b->drawbone(window, time);
+        b->update();
+        checkboundary(b);
+        b->drawbone(window);
     }
 }
 
@@ -304,13 +263,13 @@ int main()
     Bones.push_back(&leftforearm);
 
     init(Bones);
-    Wall w(1.0f, 0.3f);
-    w.generate();
-    w.setup();
 
     while (!glfwWindowShouldClose(window.window))
     {
         float time = glfwGetTime();
+        deltatime = time - curr;
+        curr = time;
+
 
         window.processInput();
 
@@ -318,8 +277,7 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glUseProgram(window.shaderprog);
 
-        run(Bones, window, time);
-        w.drawwall();
+        run(Bones, window);
 
         glfwSwapBuffers(window.window);
         glfwPollEvents();
