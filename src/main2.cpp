@@ -92,7 +92,10 @@ struct Bone
     vector<float> vertices;
     unsigned int VBO = 0, VAO = 0;
     int seg = 20;
-    glm::vec2 v = glm::vec2(0.0f, 0.0f);
+    glm::vec2 v = glm::vec2(0.0f);
+    float mass, angVel;
+    
+    
 
 
     Bone(glm::vec2 pos, float l, float r, float angle)
